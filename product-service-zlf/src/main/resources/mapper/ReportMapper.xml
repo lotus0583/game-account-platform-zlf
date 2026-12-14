@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  账号举报 Mapper（account_report_zlf）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.ReportMapper">
+
+    <insert id="insert" parameterType="com.zlf.gametrade.product.entity.AccountReportZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO account_report_zlf (account_id, reporter_id, report_type, content, status, create_time)
+        VALUES (#{accountId}, #{reporterId}, #{reportType}, #{content}, #{status}, #{createTime})
+    </insert>
+
+    <select id="selectById" resultType="com.zlf.gametrade.product.entity.AccountReportZlf">
+        SELECT id, account_id, reporter_id, report_type, content, status, handle_remark, handled_time, create_time
+        FROM account_report_zlf
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByReporterAndAccount" resultType="com.zlf.gametrade.product.entity.AccountReportZlf">
+        SELECT id, account_id, reporter_id, report_type, content, status, handle_remark, handled_time, create_time
+        FROM account_report_zlf
+        WHERE reporter_id = #{reporterId} AND account_id = #{accountId}
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultType="com.zlf.gametrade.product.vo.ReportVO">
+        SELECT r.id,
+               r.account_id,
+               a.title AS account_title,
+               r.reporter_id,
+               r.report_type,
+               r.content,
+               r.status,
+               r.handle_remark,
+               r.create_time
+        FROM account_report_zlf r
+        LEFT JOIN game_account_zlf a ON a.id = r.account_id
+        <where>
+            <if test="status != null and status != ''">r.status = #{status}</if>
+        </where>
+        ORDER BY r.create_time DESC, r.id DESC
+    </select>
+
+    <update id="handle">
+        UPDATE account_report_zlf
+        SET status = 'HANDLED',
+            handle_remark = #{handleRemark},
+            handled_time = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+</mapper>

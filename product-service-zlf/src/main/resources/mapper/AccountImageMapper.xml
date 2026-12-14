@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  账号商品图片 Mapper（game_account_image_zlf）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.AccountImageMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO game_account_image_zlf (account_id, image_url, sort, create_time)
+        VALUES
+        <foreach collection="images" item="imageUrl" index="idx" separator=",">
+            (#{accountId}, #{imageUrl}, #{idx} + 1, NOW())
+        </foreach>
+    </insert>
+
+    <select id="selectUrlsByAccountId" resultType="java.lang.String">
+        SELECT image_url
+        FROM game_account_image_zlf
+        WHERE account_id = #{accountId}
+        ORDER BY sort ASC, id ASC
+    </select>
+
+    <select id="selectByAccountIds" resultType="com.zlf.gametrade.product.entity.GameAccountImageZlf">
+        SELECT id, account_id, image_url, sort, create_time
+        FROM game_account_image_zlf
+        WHERE account_id IN
+        <foreach collection="accountIds" item="accountId" open="(" separator="," close=")">
+            #{accountId}
+        </foreach>
+        ORDER BY account_id ASC, sort ASC, id ASC
+    </select>
+
+    <delete id="deleteByAccountId">
+        DELETE FROM game_account_image_zlf WHERE account_id = #{accountId}
+    </delete>
+
+</mapper>

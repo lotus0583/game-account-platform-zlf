@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  游戏分类 Mapper（game_category_zlf）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.CategoryMapper">
+
+    <sql id="BaseColumns">
+        id, name, code, description, icon, sort, status, create_time, update_time
+    </sql>
+
+    <select id="selectList" resultType="com.zlf.gametrade.product.entity.GameCategoryZlf">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM game_category_zlf
+        ORDER BY sort ASC, id ASC
+    </select>
+
+    <select id="selectById" resultType="com.zlf.gametrade.product.entity.GameCategoryZlf">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM game_category_zlf
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByCode" resultType="com.zlf.gametrade.product.entity.GameCategoryZlf">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM game_category_zlf
+        WHERE code = #{code}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.product.entity.GameCategoryZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_category_zlf (name, code, description, icon, sort, status, create_time, update_time)
+        VALUES (#{name}, #{code}, #{description}, #{icon}, #{sort}, #{status}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.zlf.gametrade.product.entity.GameCategoryZlf">
+        UPDATE game_category_zlf
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="code != null">code = #{code},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="icon != null">icon = #{icon},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+</mapper>

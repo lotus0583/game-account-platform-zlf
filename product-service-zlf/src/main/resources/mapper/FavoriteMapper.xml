@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  账号收藏 Mapper（account_favorite_zlf）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.FavoriteMapper">
+
+    <!-- 收藏列表查询列（与 AccountMapper 的列表列保持一致；此处独立定义避免跨 Mapper 包含的顺序问题） -->
+    <sql id="ListColumns">
+        a.id,
+        a.listing_no,
+        a.seller_id,
+        a.game_id,
+        g.name AS game_name,
+        a.category_id,
+        c.name AS category_name,
+        a.server_name,
+        a.platform,
+        a.title,
+        a.trade_type,
+        a.sale_price,
+        a.rent_price,
+        a.deposit,
+        a.status,
+        CASE a.status
+            WHEN 'WAIT_AUDIT' THEN '待审核'
+            WHEN 'ON_SALE' THEN '在售'
+            WHEN 'LOCKED' THEN '已锁定'
+            WHEN 'SOLD' THEN '已售出'
+            WHEN 'OFFLINE' THEN '已下架'
+            ELSE a.status
+        END AS status_text,
+        a.account_level,
+        a.rank_title,
+        a.hero_count,
+        a.skin_count,
+        a.rating,
+        a.view_count,
+        a.favorite_count,
+        (SELECT i.image_url FROM game_account_image_zlf i WHERE i.account_id = a.id
+         ORDER BY i.sort ASC, i.id ASC LIMIT 1) AS cover_image,
+        a.audit_status,
+        a.create_time
+    </sql>
+
+    <select id="selectByUserAndAccount" resultType="com.zlf.gametrade.product.entity.AccountFavoriteZlf">
+        SELECT id, user_id, account_id, create_time
+        FROM account_favorite_zlf
+        WHERE user_id = #{userId} AND account_id = #{accountId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.product.entity.AccountFavoriteZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO account_favorite_zlf (user_id, account_id, create_time)
+        VALUES (#{userId}, #{accountId}, #{createTime})
+    </insert>
+
+    <delete id="deleteByUserAndAccount">
+        DELETE FROM account_favorite_zlf
+        WHERE user_id = #{userId} AND account_id = #{accountId}
+    </delete>
+
+    <select id="selectFavoriteAccounts" resultType="com.zlf.gametrade.product.vo.AccountListVO">
+        SELECT
+        <include refid="ListColumns"/>
+        FROM account_favorite_zlf f
+        INNER JOIN game_account_zlf a ON a.id = f.account_id
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        LEFT JOIN game_category_zlf c ON c.id = a.category_id
+        WHERE f.user_id = #{userId}
+          AND a.deleted = 0
+          AND a.status = 'ON_SALE'
+        ORDER BY f.create_time DESC, f.id DESC
+    </select>
+
+</mapper>

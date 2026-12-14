@@ -1,0 +1,87 @@
+server:
+  port: 8082
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: product-service-zlf
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/game_product_zlf?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: root
+    password: root
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        group: ZLF_GAME_GROUP
+        service: product-service-zlf
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 3000
+            read-timeout: 5000
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.zlf.gametrade.product.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+  support-methods-arguments: true
+  params: count=countSql
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    display-request-duration: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+# 多实例负载均衡验证：启动第二个实例时通过 --server.port=8092 即可
+zlf:
+  game:
+    case-code: WEFW-XYES
+    author: zlf
+    jwt:
+      secret: zlf-game-account-platform-jwt-secret-key-2026-wefw-xyes
+      expire-minutes: 120
+      issuer: zlf-game-account-platform-zlf
+    internal:
+      token: zlf-internal-call-token-2026
+      header: X-Internal-Token
+    api:
+      title: 游戏账号交易平台 - 商品(账号)服务 (zlf)
+      group: 02-商品账号服务
+      description: 游戏分类、游戏信息、账号挂售（含外部链接）、审核、收藏、举报、状态锁定（WEFW-XYES 案例扩展实现，作者：zlf）
+
+logging:
+  level:
+    root: info
+    com.zlf.gametrade: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-}] %logger{40} - %msg%n"

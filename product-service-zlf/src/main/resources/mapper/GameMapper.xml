@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  游戏信息 Mapper（game_info_zlf）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.GameMapper">
+
+    <sql id="BaseColumns">
+        g.id, g.category_id, g.name, g.publisher, g.platforms, g.description, g.cover_url,
+        g.hot_score, g.status, g.create_time, g.update_time, c.name AS category_name
+    </sql>
+
+    <select id="selectList" resultType="com.zlf.gametrade.product.entity.GameInfoZlf">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM game_info_zlf g
+        LEFT JOIN game_category_zlf c ON c.id = g.category_id
+        <where>
+            <if test="categoryId != null">g.category_id = #{categoryId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (g.name LIKE CONCAT('%', #{keyword}, '%') OR g.publisher LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">AND g.status = #{status}</if>
+        </where>
+        ORDER BY g.hot_score DESC, g.id ASC
+    </select>
+
+    <select id="selectById" resultType="com.zlf.gametrade.product.entity.GameInfoZlf">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM game_info_zlf g
+        LEFT JOIN game_category_zlf c ON c.id = g.category_id
+        WHERE g.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.product.entity.GameInfoZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_info_zlf (category_id, name, publisher, platforms, description, cover_url,
+                                   hot_score, status, create_time, update_time)
+        VALUES (#{categoryId}, #{name}, #{publisher}, #{platforms}, #{description}, #{coverUrl},
+                #{hotScore}, #{status}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.zlf.gametrade.product.entity.GameInfoZlf">
+        UPDATE game_info_zlf
+        <set>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="publisher != null">publisher = #{publisher},</if>
+            <if test="platforms != null">platforms = #{platforms},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="coverUrl != null">cover_url = #{coverUrl},</if>
+            <if test="hotScore != null">hot_score = #{hotScore},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+</mapper>

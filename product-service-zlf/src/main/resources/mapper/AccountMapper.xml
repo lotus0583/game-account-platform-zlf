@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  账号商品 Mapper（game_account_zlf，核心商品表）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+  说明：列表查询列包含 game/category JOIN 字段与 statusText，卖家昵称与封面图由服务层二次补全。
+-->
+<mapper namespace="com.zlf.gametrade.product.mapper.AccountMapper">
+
+    <!-- 列表查询公共列（别名：a 商品、g 游戏、c 分类） -->
+    <sql id="ListColumns">
+        a.id,
+        a.listing_no,
+        a.seller_id,
+        a.game_id,
+        g.name AS game_name,
+        a.category_id,
+        c.name AS category_name,
+        a.server_name,
+        a.platform,
+        a.title,
+        a.trade_type,
+        a.sale_price,
+        a.rent_price,
+        a.deposit,
+        a.status,
+        CASE a.status
+            WHEN 'WAIT_AUDIT' THEN '待审核'
+            WHEN 'ON_SALE' THEN '在售'
+            WHEN 'LOCKED' THEN '已锁定'
+            WHEN 'SOLD' THEN '已售出'
+            WHEN 'OFFLINE' THEN '已下架'
+            ELSE a.status
+        END AS status_text,
+        a.account_level,
+        a.rank_title,
+        a.hero_count,
+        a.skin_count,
+        a.rating,
+        a.view_count,
+        a.favorite_count,
+        a.audit_status,
+        a.create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.product.entity.GameAccountZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO game_account_zlf (listing_no, seller_id, game_id, category_id, server_name, platform,
+                                      title, description, account_level, rank_title, hero_count, skin_count,
+                                      sale_price, rent_price, deposit, trade_type, external_link, contact_type,
+                                      contact_value, images, tags, audit_status, audit_remark, status,
+                                      locked_order_no, rating, rating_count, view_count, favorite_count,
+                                      create_time, update_time, deleted)
+        VALUES (#{listingNo}, #{sellerId}, #{gameId}, #{categoryId}, #{serverName}, #{platform},
+                #{title}, #{description}, #{accountLevel}, #{rankTitle}, #{heroCount}, #{skinCount},
+                #{salePrice}, #{rentPrice}, #{deposit}, #{tradeType}, #{externalLink}, #{contactType},
+                #{contactValue}, #{images}, #{tags}, #{auditStatus}, #{auditRemark}, #{status},
+                #{lockedOrderNo}, #{rating}, #{ratingCount}, #{viewCount}, #{favoriteCount},
+                #{createTime}, #{updateTime}, #{deleted})
+    </insert>
+
+    <select id="selectById" resultType="com.zlf.gametrade.product.entity.GameAccountZlf">
+        SELECT *
+        FROM game_account_zlf
+        WHERE id = #{id}
+          AND deleted = 0
+    </select>
+
+    <select id="selectDetailById" resultType="com.zlf.gametrade.product.vo.AccountDetailVO">
+        SELECT
+        <include refid="ListColumns"/>,
+        a.description,
+        a.tags,
+        a.contact_type,
+        a.contact_value,
+        a.external_link,
+        a.audit_remark,
+        a.images AS images_json
+        FROM game_account_zlf a
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        LEFT JOIN game_category_zlf c ON c.id = a.category_id
+        WHERE a.id = #{id}
+          AND a.deleted = 0
+    </select>
+
+    <select id="selectInternalById" resultType="com.zlf.gametrade.common.api.vo.AccountInternalVO">
+        SELECT a.id,
+               a.listing_no,
+               a.title,
+               g.name AS game_name,
+               a.seller_id,
+               a.trade_type,
+               a.sale_price,
+               a.rent_price,
+               a.deposit,
+               a.status,
+               a.audit_status,
+               a.external_link
+        FROM game_account_zlf a
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        WHERE a.id = #{id}
+          AND a.deleted = 0
+    </select>
+
+    <select id="selectPage" resultType="com.zlf.gametrade.product.vo.AccountListVO">
+        SELECT
+        <include refid="ListColumns"/>
+        FROM game_account_zlf a
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        LEFT JOIN game_category_zlf c ON c.id = a.category_id
+        <where>
+            a.deleted = 0
+            <if test="q.status != null and q.status != ''">AND a.status = #{q.status}</if>
+            <if test="q.keyword != null and q.keyword != ''">AND a.title LIKE CONCAT('%', #{q.keyword}, '%')</if>
+            <if test="q.gameId != null">AND a.game_id = #{q.gameId}</if>
+            <if test="q.categoryId != null">AND a.category_id = #{q.categoryId}</if>
+            <if test="q.tradeType != null and q.tradeType != ''">AND a.trade_type = #{q.tradeType}</if>
+            <if test="q.platform != null and q.platform != ''">AND a.platform = #{q.platform}</if>
+            <if test="q.minPrice != null">AND a.sale_price &gt;= #{q.minPrice}</if>
+            <if test="q.maxPrice != null">AND a.sale_price &lt;= #{q.maxPrice}</if>
+            <if test="q.sellerId != null">AND a.seller_id = #{q.sellerId}</if>
+        </where>
+        <choose>
+            <when test="q.sortBy == 'priceAsc'">ORDER BY a.sale_price ASC, a.id DESC</when>
+            <when test="q.sortBy == 'priceDesc'">ORDER BY a.sale_price DESC, a.id DESC</when>
+            <when test="q.sortBy == 'hot'">ORDER BY (a.view_count + a.favorite_count) DESC, a.id DESC</when>
+            <otherwise>ORDER BY a.create_time DESC, a.id DESC</otherwise>
+        </choose>
+    </select>
+
+    <select id="selectMine" resultType="com.zlf.gametrade.product.vo.AccountListVO">
+        SELECT
+        <include refid="ListColumns"/>
+        FROM game_account_zlf a
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        LEFT JOIN game_category_zlf c ON c.id = a.category_id
+        WHERE a.deleted = 0
+          AND a.seller_id = #{sellerId}
+        <if test="status != null and status != ''">AND a.status = #{status}</if>
+        ORDER BY a.create_time DESC, a.id DESC
+    </select>
+
+    <select id="selectHot" resultType="com.zlf.gametrade.product.vo.AccountListVO">
+        SELECT
+        <include refid="ListColumns"/>
+        FROM game_account_zlf a
+        LEFT JOIN game_info_zlf g ON g.id = a.game_id
+        LEFT JOIN game_category_zlf c ON c.id = a.category_id
+        WHERE a.deleted = 0
+          AND a.status = 'ON_SALE'
+        ORDER BY (a.view_count + a.favorite_count) DESC, a.create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="incrementViewCount">
+        UPDATE game_account_zlf
+        SET view_count = view_count + 1
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <update id="updateById" parameterType="com.zlf.gametrade.product.entity.GameAccountZlf">
+        UPDATE game_account_zlf
+        <set>
+            <if test="gameId != null">game_id = #{gameId},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="serverName != null">server_name = #{serverName},</if>
+            <if test="platform != null">platform = #{platform},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="accountLevel != null">account_level = #{accountLevel},</if>
+            <if test="rankTitle != null">rank_title = #{rankTitle},</if>
+            <if test="heroCount != null">hero_count = #{heroCount},</if>
+            <if test="skinCount != null">skin_count = #{skinCount},</if>
+            <if test="salePrice != null">sale_price = #{salePrice},</if>
+            <if test="rentPrice != null">rent_price = #{rentPrice},</if>
+            <if test="deposit != null">deposit = #{deposit},</if>
+            <if test="tradeType != null">trade_type = #{tradeType},</if>
+            <if test="externalLink != null">external_link = #{externalLink},</if>
+            <if test="contactType != null">contact_type = #{contactType},</if>
+            <if test="contactValue != null">contact_value = #{contactValue},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus}, audit_remark = #{auditRemark},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+          AND deleted = 0
+          AND status IN ('WAIT_AUDIT', 'OFFLINE')
+    </update>
+
+    <update id="logicDelete">
+        UPDATE game_account_zlf
+        SET deleted = 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+          AND status IN ('WAIT_AUDIT', 'OFFLINE')
+    </update>
+
+    <update id="audit">
+        UPDATE game_account_zlf
+        SET status = #{status},
+            audit_status = #{auditStatus},
+            audit_remark = #{auditRemark},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+          AND status = 'WAIT_AUDIT'
+    </update>
+
+    <update id="offline">
+        UPDATE game_account_zlf
+        SET status = 'OFFLINE',
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+          AND status = 'ON_SALE'
+    </update>
+
+    <update id="online">
+        UPDATE game_account_zlf
+        SET status = 'ON_SALE',
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+          AND status = 'OFFLINE'
+          AND audit_status = 'PASS'
+    </update>
+
+    <update id="lock">
+        UPDATE game_account_zlf
+        SET status = 'LOCKED',
+            locked_order_no = #{orderNo},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND status = 'ON_SALE'
+          AND deleted = 0
+    </update>
+
+    <update id="unlock">
+        UPDATE game_account_zlf
+        SET status = 'ON_SALE',
+            locked_order_no = NULL,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND status = 'LOCKED'
+          AND locked_order_no = #{orderNo}
+          AND deleted = 0
+    </update>
+
+    <update id="sold">
+        UPDATE game_account_zlf
+        SET status = 'SOLD',
+            locked_order_no = NULL,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND status = 'LOCKED'
+          AND locked_order_no = #{orderNo}
+          AND deleted = 0
+    </update>
+
+    <update id="incrementFavoriteCount">
+        UPDATE game_account_zlf
+        SET favorite_count = GREATEST(favorite_count + #{delta}, 0)
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <select id="selectFavoriteCount" resultType="java.lang.Integer">
+        SELECT favorite_count
+        FROM game_account_zlf
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateRating">
+        UPDATE game_account_zlf
+        SET rating = ROUND((rating * rating_count + #{rating}) / (rating_count + 1), 2),
+            rating_count = rating_count + 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <select id="selectStatistics" resultType="com.zlf.gametrade.product.vo.AccountStatisticsVO">
+        SELECT COUNT(*)                                                                   AS total,
+               COALESCE(SUM(CASE WHEN status = 'WAIT_AUDIT' THEN 1 ELSE 0 END), 0)        AS wait_audit,
+               COALESCE(SUM(CASE WHEN status = 'ON_SALE' THEN 1 ELSE 0 END), 0)           AS on_sale,
+               COALESCE(SUM(CASE WHEN status = 'LOCKED' THEN 1 ELSE 0 END), 0)            AS locked,
+               COALESCE(SUM(CASE WHEN status = 'SOLD' THEN 1 ELSE 0 END), 0)              AS sold,
+               COALESCE(SUM(CASE WHEN status = 'OFFLINE' THEN 1 ELSE 0 END), 0)           AS offline,
+               COALESCE(SUM(CASE WHEN DATE(create_time) = CURDATE() THEN 1 ELSE 0 END), 0) AS today_published,
+               COALESCE(SUM(view_count), 0)                                               AS total_view_count,
+               COALESCE(SUM(favorite_count), 0)                                           AS total_favorite_count
+        FROM game_account_zlf
+        WHERE deleted = 0
+    </select>
+
+    <select id="selectGameCounts" resultType="com.zlf.gametrade.product.vo.GameCountVO">
+        SELECT g.id                AS game_id,
+               g.name              AS game_name,
+               COUNT(a.id)         AS `count`
+        FROM game_info_zlf g
+        LEFT JOIN game_account_zlf a ON a.game_id = g.id
+            AND a.status = 'ON_SALE'
+            AND a.deleted = 0
+        GROUP BY g.id, g.name
+        ORDER BY COUNT(a.id) DESC, g.id ASC
+    </select>
+
+</mapper>
