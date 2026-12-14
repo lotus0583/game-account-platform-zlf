@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# 基于微服务的游戏账号交易平台（zlf / WEFW-XYES） .gitignore
+# ---------------------------------------------------------------------------
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ IDEA：保留运行配置，忽略本地工作区状态
+.idea/workspace.xml
+.idea/shelf/
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/httpRequests/
+*.iml
+*.ipr
+*.iws
+
+# Eclipse / VSCode
+.settings/
+.project
+.classpath
+.vscode/
+
+# 日志与临时文件
+logs/
+*.log
+*.tmp
+*.pid
+*.hprof
+nacos/logs/
+
+# 系统文件
+Thumbs.db
+.DS_Store
