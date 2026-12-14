@@ -7,6 +7,8 @@
 > 本项目在实训案例“校园二手交易平台”的基础上，改造为**游戏账号交易平台**：
 > 支持多款游戏（含大区/平台）的账号**出售**与**出租**，卖家可自行挂出账号商品并附带外部展示链接，
 > 并扩展了收藏、举报、评价、站内通知、信用分、多实例负载均衡验证等能力。
+>
+> 另附带一个原生 HTML/CSS/JS 前端「账号图录」，由网关同源托管，覆盖全部业务接口：<http://localhost:8080/>。
 
 ## 一、技术栈
 
@@ -23,12 +25,13 @@
 | 接口文档 | Springdoc OpenAPI + Swagger UI |
 | 鉴权 | 自研 JWT 拦截器 + AOP 权限校验（非 Spring Security，属扩展） |
 | 测试 | JUnit 5 + Mockito + Spring Boot Test |
+| 前端界面 | 原生 HTML + CSS + JavaScript（ES Modules），无框架、无构建、无第三方依赖，由网关托管静态资源 |
 
 ## 二、模块与端口
 
 | 模块 | 说明 | 端口 | 逻辑数据库 |
 | --- | --- | --- | --- |
-| `gateway-service-zlf` | 统一网关、请求日志、JWT 校验、聚合 Swagger | 8080 | — |
+| `gateway-service-zlf` | 统一网关、请求日志、JWT 校验、聚合 Swagger、托管「账号图录」前端 | 8080 | — |
 | `user-service-zlf` | 用户注册登录、信息/角色/状态、信用分 | 8081 | `game_user_zlf` |
 | `product-service-zlf` | 游戏分类、游戏信息、账号挂售、审核、收藏、举报 | 8082（第二实例 8092） | `game_product_zlf` |
 | `order-service-zlf` | 购买/租赁订单、支付模拟、取消/确认、评价、通知 | 8083 | `game_order_zlf` |
@@ -40,7 +43,7 @@
 game-account-platform-zlf/
 ├── pom.xml                       # 聚合父工程
 ├── gametrade-common-zlf/         # 公共模块（zlf）
-├── gateway-service-zlf/          # 网关（zlf）
+├── gateway-service-zlf/          # 网关（zlf）：含 src/main/resources/static/ 前端「账号图录」
 ├── user-service-zlf/             # 用户服务（zlf）
 ├── product-service-zlf/          # 商品（账号）服务（zlf）
 ├── order-service-zlf/            # 订单服务（zlf）
@@ -68,13 +71,24 @@ game-account-platform-zlf/
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\start-all.ps1
    ```
-4. **访问接口文档**：
+4. **访问前端界面**：<http://localhost:8080/>（账号图录；无需构建，随网关启动即可）
+5. **访问接口文档**：
    - 网关聚合入口：<http://localhost:8080/swagger-ui.html>
    - 用户服务：<http://localhost:8081/swagger-ui.html>
    - 商品服务：<http://localhost:8082/swagger-ui.html>
    - 订单服务：<http://localhost:8083/swagger-ui.html>
 
-## 五、演示账号（初始化数据）
+## 五、前端界面「账号图录」
+
+访问 <http://localhost:8080/> 即可使用，无需额外启动或构建（静态资源打包在 `gateway-service-zlf` 内，与接口同源）。
+
+- **页面**：市场（筛选/排序/分页/热度榜）、账号档案（图版/价格/卖家/收藏/举报/下单弹窗）、挂牌与编辑、我的（挂牌/买卖订单/收藏/通知/资料与密码）、订单详情（支付/取消/确认/评价/操作日志）、管理台（待审核/举报处理/用户/游戏与分类/平台数据）。
+- **覆盖**：47 个对外接口（7 个 `/internal-zlf/**` 内部接口不暴露给前端）；JWT 登录态、401 自动回登录、角色守卫（管理台仅管理员）。
+- **设计**：纸质图录 / 交易台账方向（暖纸底、墨色字、单一朱砂强调色、宋体标题、等宽数字、印章式状态），参考开源 [taste-skill](https://github.com/Leonxlnx/taste-skill) 的反模板原则，不使用渐变、紫色、Emoji 与营销套话；无真实游戏图时使用程序生成的「图版」占位，卖家真实图片加载失败自动回退。
+- **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + `assets/js/**`，12 个文件约 4178 行，零第三方依赖）。
+- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-shots-zlf\`。
+
+## 六、演示账号（初始化数据）
 
 | 用户名 | 密码 | 角色/说明 |
 | --- | --- | --- |
@@ -84,7 +98,7 @@ game-account-platform-zlf/
 | `buyer01` | `123456` | 普通用户（买家） |
 | `buyer02` | `123456` | 普通用户（买家） |
 
-## 六、IDEA 运行配置（已随项目提供）
+## 七、IDEA 运行配置（已随项目提供）
 
 IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置：
 
@@ -102,7 +116,7 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 > 另外该发行版未内置 Lombok 插件，需安装与 build 252 匹配的 Lombok 插件并在 `Settings → Build → Compiler → Annotation Processors`
 > 中开启注解处理（详见 `..\docs-zlf\05-IDEA配置检查与调试报告-zlf.md`）。项目已预置 `.idea` 配置与 `.editorconfig`。
 
-## 七、接口功能验证与测试
+## 八、接口功能验证与测试
 
 - **接口自动化验证脚本**：`scripts/verify-api.ps1`（需先启动 Nacos、4 个服务与商品服务 8092 第二实例）
   ```powershell
@@ -114,7 +128,7 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 - **测试结果**：58 项自动化测试 + 57 项端到端验证全部通过，详见
   `..\docs-zlf\06-功能验证与接口测试记录-zlf.md` 与 `..\docs-zlf\07-系统测试报告-zlf.md`。
 
-## 八、文档索引（工作区 `docs-zlf/`）
+## 九、文档索引（工作区 `docs-zlf/`）
 
 | 文档 | 说明 |
 | --- | --- |
@@ -126,8 +140,9 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 | `05-IDEA配置检查与调试报告-zlf.md` | IDEA 配置检查与修复记录 |
 | `06-功能验证与接口测试记录-zlf.md/.json` | 57 项端到端验证记录 |
 | `07-系统测试报告-zlf.md` | 测试方案、用例与结果分析 |
+| `08-前端设计与演示说明-zlf.md` | 前端「账号图录」设计方向、功能地图、Taste Skill 落地、自测与截图 |
 
-## 九、三次考核阶段包（工作区 `deliverables-zlf/`）
+## 十、三次考核阶段包（工作区 `deliverables-zlf/`）
 
 按实训进度安排（第 3 天 / 第 6 天 / 第 9 天 三次考核）提供三个压缩包，每个包包含考核当日及之前的内容：
 
@@ -137,7 +152,7 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 | `阶段二-第6天-分层开发与业务功能-zlf.zip` | 第 1~6 天 | 分层开发、用户/商品服务完整、订单基础功能、统一异常与 AOP |
 | `阶段三-第9天-微服务集成与测试-zlf.zip` | 第 1~9 天 | Nacos/OpenFeign/负载均衡/Gateway、Swagger 验证、测试材料 |
 
-## 十、zlf 项目标识说明
+## 十一、zlf 项目标识说明
 
 为保证项目可溯源，本项目在以下位置添加了创建标识 **zlf** 与案例编号 **WEFW-XYES**：
 
