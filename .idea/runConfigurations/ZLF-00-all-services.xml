@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectRunConfigurationManager">
+    <configuration default="false" name="ZLF - 全部业务服务 (8080-8083)" type="CompoundRunConfigurationType" factoryName="Compound">
+      <toRun name="ZLF - user-service (8081)" type="Application" />
+      <toRun name="ZLF - product-service (8082)" type="Application" />
+      <toRun name="ZLF - order-service (8083)" type="Application" />
+      <toRun name="ZLF - gateway-service (8080)" type="Application" />
+      <method v="2" />
+    </configuration>
+  </component>
+</project>

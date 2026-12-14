@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectRunConfigurationManager">
+    <configuration default="false" name="ZLF - order-service (8083)" type="Application" factoryName="Application">
+      <option name="MAIN_CLASS_NAME" value="com.zlf.gametrade.order.OrderServiceZlfApplication" />
+      <module name="order-service-zlf" />
+      <option name="VM_PARAMETERS" value="-Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+  </component>
+</project>
