@@ -1,5 +1,7 @@
 # 游戏账号交易平台（微服务版）— game-account-platform-zlf
 
+> **GitHub 仓库**：https://github.com/lotus0583/game-account-platform-zlf
+
 > 项目创建标识：**zlf**　|　实训案例编号：**WEFW-XYES**（《基于微服务的校园二手交易平台设计与实现》实训案例扩展实现）
 >
 > 本项目在实训案例“校园二手交易平台”的基础上，改造为**游戏账号交易平台**：
