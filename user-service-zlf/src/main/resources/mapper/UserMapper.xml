@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  用户信息表 SQL 映射（zlf / WEFW-XYES）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+  说明：统一使用 #{} 占位符防注入；动态条件使用 <if>、<where>、<set>。
+-->
+<mapper namespace="com.zlf.gametrade.user.mapper.UserMapper">
+
+    <!-- 用户表基础列（明确列出字段，避免 SELECT *） -->
+    <sql id="Base_Column_List">
+        id, username, password, nickname, phone, email, avatar, role, status,
+        credit_score, real_name_status, bio, create_time, update_time, deleted
+    </sql>
+
+    <!-- 根据主键查询未删除用户 -->
+    <select id="selectById" resultType="SysUserZlf">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_user_zlf
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 根据用户名查询未删除用户（登录、注册查重） -->
+    <select id="selectByUsername" resultType="SysUserZlf">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_user_zlf
+        WHERE username = #{username} AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 统计手机号占用数量；修改资料时通过 excludeId 排除自身 -->
+    <select id="countByPhone" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_user_zlf
+        WHERE deleted = 0
+        AND phone = #{phone}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 新增用户：主键自增回填到实体的 id 字段 -->
+    <insert id="insert" parameterType="SysUserZlf" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO sys_user_zlf (username, password, nickname, phone, email, avatar, role, status,
+                                  credit_score, real_name_status, bio, create_time, update_time, deleted)
+        VALUES (#{username}, #{password}, #{nickname}, #{phone}, #{email}, #{avatar}, #{role}, #{status},
+                #{creditScore}, #{realNameStatus}, #{bio}, NOW(), NOW(), 0)
+    </insert>
+
+    <!-- 按需更新用户资料：仅更新非空字段，避免覆盖未提交的字段 -->
+    <update id="updateById" parameterType="SysUserZlf">
+        UPDATE sys_user_zlf
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="bio != null">bio = #{bio},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 更新密码哈希 -->
+    <update id="updatePassword">
+        UPDATE sys_user_zlf
+        SET password = #{password}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 更新用户状态（启用/禁用） -->
+    <update id="updateStatus">
+        UPDATE sys_user_zlf
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 更新信用分 -->
+    <update id="updateCreditScore">
+        UPDATE sys_user_zlf
+        SET credit_score = #{creditScore}, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 管理员分页查询：keyword 模糊匹配用户名/昵称/手机号 -->
+    <select id="selectPageList" resultType="SysUserZlf">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_user_zlf
+        <where>
+            deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%')
+                OR nickname LIKE CONCAT('%', #{keyword}, '%')
+                OR phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY id ASC
+    </select>
+
+    <!-- 用户统计：单次聚合查询，避免多次全表扫描 -->
+    <select id="selectStatistics" resultType="com.zlf.gametrade.user.vo.UserStatisticsVO">
+        SELECT COUNT(*)                                                      AS total_users,
+               IFNULL(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0)        AS enabled_users,
+               IFNULL(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0)        AS disabled_users,
+               IFNULL(SUM(CASE WHEN role = 'ADMIN' THEN 1 ELSE 0 END), 0)    AS admin_count,
+               IFNULL(SUM(CASE WHEN role = 'USER' THEN 1 ELSE 0 END), 0)     AS user_count,
+               IFNULL(SUM(CASE WHEN DATE(create_time) = CURDATE() THEN 1 ELSE 0 END), 0) AS today_registered
+        FROM sys_user_zlf
+        WHERE deleted = 0
+    </select>
+</mapper>

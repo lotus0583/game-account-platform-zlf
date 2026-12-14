@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  用户登录日志表 SQL 映射（zlf / WEFW-XYES）
+  项目：game-account-platform-zlf　作者：zlf　案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.user.mapper.UserLoginLogMapper">
+
+    <!-- 新增登录日志（成功与失败均记录） -->
+    <insert id="insert" parameterType="UserLoginLogZlf" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_login_log_zlf (user_id, username, login_ip, user_agent, success, fail_reason, login_time)
+        VALUES (#{userId}, #{username}, #{loginIp}, #{userAgent}, #{success}, #{failReason}, NOW())
+    </insert>
+
+    <!-- 分页查询指定用户的登录日志（PageHelper 自动追加 LIMIT） -->
+    <select id="selectPageByUserId" resultType="UserLoginLogZlf">
+        SELECT id, user_id, username, login_ip, user_agent, success, fail_reason, login_time
+        FROM user_login_log_zlf
+        <where>
+            <if test="userId != null">
+                user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+</mapper>
