@@ -1,0 +1,140 @@
+# 游戏账号交易平台（zlf / WEFW-XYES）Docker Compose
+# 使用前请先在项目根目录执行 mvn -DskipTests clean package 生成 4 个服务 jar
+# 启动：docker compose -f docker/docker-compose.yml up -d --build
+name: game-account-platform-zlf
+
+services:
+  mysql-zlf:
+    image: mysql:8.0
+    container_name: zlf-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - zlf-mysql-data:/var/lib/mysql
+      - ../sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - zlf-net
+
+  nacos-zlf:
+    image: nacos/nacos-server:v2.3.2
+    container_name: zlf-nacos
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: embedded
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      TZ: Asia/Shanghai
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8848/nacos/v1/console/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks:
+      - zlf-net
+
+  user-service-zlf:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.user
+    container_name: zlf-user-service
+    restart: unless-stopped
+    depends_on:
+      mysql-zlf:
+        condition: service_healthy
+      nacos-zlf:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: 'jdbc:mysql://mysql-zlf:3306/game_user_zlf?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos-zlf:8848
+      TZ: Asia/Shanghai
+    ports:
+      - "8081:8081"
+    networks:
+      - zlf-net
+
+  product-service-zlf:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.product
+    container_name: zlf-product-service
+    restart: unless-stopped
+    depends_on:
+      mysql-zlf:
+        condition: service_healthy
+      nacos-zlf:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: 'jdbc:mysql://mysql-zlf:3306/game_product_zlf?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos-zlf:8848
+      TZ: Asia/Shanghai
+    ports:
+      - "8082:8082"
+    networks:
+      - zlf-net
+
+  order-service-zlf:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.order
+    container_name: zlf-order-service
+    restart: unless-stopped
+    depends_on:
+      mysql-zlf:
+        condition: service_healthy
+      nacos-zlf:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: 'jdbc:mysql://mysql-zlf:3306/game_order_zlf?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos-zlf:8848
+      TZ: Asia/Shanghai
+    ports:
+      - "8083:8083"
+    networks:
+      - zlf-net
+
+  gateway-service-zlf:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.gateway
+    container_name: zlf-gateway-service
+    restart: unless-stopped
+    depends_on:
+      nacos-zlf:
+        condition: service_healthy
+    environment:
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos-zlf:8848
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    networks:
+      - zlf-net
+
+volumes:
+  zlf-mysql-data:
+
+networks:
+  zlf-net:
+    driver: bridge

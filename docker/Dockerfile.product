@@ -1,0 +1,18 @@
+# 商品（游戏账号）服务镜像（zlf）
+# 构建上下文：项目根目录
+# 示例：docker build -f docker/Dockerfile.product -t zlf/product-service:1.0.0 .
+FROM eclipse-temurin:17-jre
+
+LABEL maintainer="zlf" \
+      project="game-account-platform-zlf" \
+      case="WEFW-XYES" \
+      description="游戏账号交易平台-商品(账号)服务"
+
+WORKDIR /app
+ENV TZ=Asia/Shanghai \
+    JAVA_OPTS="-Xms256m -Xmx512m -Dfile.encoding=UTF-8"
+
+COPY product-service-zlf/target/product-service-zlf-1.0.0.jar /app/app.jar
+
+EXPOSE 8082
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]

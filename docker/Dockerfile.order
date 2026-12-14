@@ -1,0 +1,18 @@
+# 订单服务镜像（zlf）
+# 构建上下文：项目根目录
+# 示例：docker build -f docker/Dockerfile.order -t zlf/order-service:1.0.0 .
+FROM eclipse-temurin:17-jre
+
+LABEL maintainer="zlf" \
+      project="game-account-platform-zlf" \
+      case="WEFW-XYES" \
+      description="游戏账号交易平台-订单服务"
+
+WORKDIR /app
+ENV TZ=Asia/Shanghai \
+    JAVA_OPTS="-Xms256m -Xmx512m -Dfile.encoding=UTF-8"
+
+COPY order-service-zlf/target/order-service-zlf-1.0.0.jar /app/app.jar
+
+EXPOSE 8083
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
