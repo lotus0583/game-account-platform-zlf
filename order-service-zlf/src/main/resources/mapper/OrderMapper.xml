@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  订单信息 Mapper（trade_order_zlf）
+  项目：game-account-platform-zlf  作者：zlf  案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.order.mapper.OrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.zlf.gametrade.order.entity.TradeOrderZlf">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="buyer_id" property="buyerId"/>
+        <result column="seller_id" property="sellerId"/>
+        <result column="account_id" property="accountId"/>
+        <result column="account_title" property="accountTitle"/>
+        <result column="game_name" property="gameName"/>
+        <result column="trade_type" property="tradeType"/>
+        <result column="rent_days" property="rentDays"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="deposit" property="deposit"/>
+        <result column="amount" property="amount"/>
+        <result column="status" property="status"/>
+        <result column="pay_method" property="payMethod"/>
+        <result column="pay_time" property="payTime"/>
+        <result column="finish_time" property="finishTime"/>
+        <result column="cancel_reason" property="cancelReason"/>
+        <result column="rent_start_date" property="rentStartDate"/>
+        <result column="rent_end_date" property="rentEndDate"/>
+        <result column="buyer_name" property="buyerName"/>
+        <result column="seller_name" property="sellerName"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, order_no, buyer_id, seller_id, account_id, account_title, game_name, trade_type,
+        rent_days, unit_price, deposit, amount, status, pay_method, pay_time, finish_time,
+        cancel_reason, rent_start_date, rent_end_date, buyer_name, seller_name, create_time, update_time
+    </sql>
+
+    <!-- 新增订单：主键回填，金额等均来自服务端计算 -->
+    <insert id="insert" parameterType="com.zlf.gametrade.order.entity.TradeOrderZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO trade_order_zlf (order_no, buyer_id, seller_id, account_id, account_title, game_name,
+                                     trade_type, rent_days, unit_price, deposit, amount, status,
+                                     pay_method, pay_time, finish_time, cancel_reason,
+                                     rent_start_date, rent_end_date, buyer_name, seller_name, create_time)
+        VALUES (#{orderNo}, #{buyerId}, #{sellerId}, #{accountId}, #{accountTitle}, #{gameName},
+                #{tradeType}, #{rentDays}, #{unitPrice}, #{deposit}, #{amount}, #{status},
+                #{payMethod}, #{payTime}, #{finishTime}, #{cancelReason},
+                #{rentStartDate}, #{rentEndDate}, #{buyerName}, #{sellerName}, #{createTime})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM trade_order_zlf
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM trade_order_zlf
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <!-- 我的订单分页：BUYER 买家视角 / SELLER 卖家视角 / ALL 我参与的订单 -->
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM trade_order_zlf
+        <where>
+            <choose>
+                <when test="role == 'BUYER'">
+                    buyer_id = #{userId}
+                </when>
+                <when test="role == 'SELLER'">
+                    seller_id = #{userId}
+                </when>
+                <otherwise>
+                    (buyer_id = #{userId} OR seller_id = #{userId})
+                </otherwise>
+            </choose>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (order_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR account_title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <!-- 模拟支付：仅待付款订单可支付（条件更新防并发重复支付） -->
+    <update id="updatePayInfo">
+        UPDATE trade_order_zlf
+        SET status     = #{newStatus},
+            pay_method = #{payMethod},
+            pay_time   = #{payTime},
+            update_time = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING_PAYMENT'
+    </update>
+
+    <!-- 取消订单：待付款/已付款可取消（条件更新防已完成订单被取消） -->
+    <update id="updateCancelInfo">
+        UPDATE trade_order_zlf
+        SET status        = #{newStatus},
+            cancel_reason = #{cancelReason},
+            update_time   = NOW()
+        WHERE id = #{id}
+          AND status IN ('PENDING_PAYMENT', 'PAID')
+    </update>
+
+    <!-- 确认交易：待付款/已付款 -> 已完成；未付款订单同时补记模拟支付信息 -->
+    <update id="updateFinishInfo">
+        UPDATE trade_order_zlf
+        SET status      = #{newStatus},
+            finish_time = #{finishTime},
+            pay_time    = IFNULL(pay_time, #{simulatedPayTime}),
+            pay_method  = IFNULL(pay_method, #{simulatedPayMethod}),
+            update_time = NOW()
+        WHERE id = #{id}
+          AND status IN ('PENDING_PAYMENT', 'PAID')
+    </update>
+
+    <!-- 管理员订单统计聚合 -->
+    <select id="selectStatistics" resultType="com.zlf.gametrade.order.vo.OrderStatisticsVO">
+        SELECT COUNT(*)                                                               AS totalOrders,
+               COALESCE(SUM(CASE WHEN status = 'PENDING_PAYMENT' THEN 1 ELSE 0 END), 0) AS pendingPayment,
+               COALESCE(SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END), 0)            AS paid,
+               COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END), 0)       AS completed,
+               COALESCE(SUM(CASE WHEN status = 'CANCELLED' THEN 1 ELSE 0 END), 0)       AS cancelled,
+               COALESCE(SUM(CASE WHEN status = 'COMPLETED' THEN amount ELSE 0 END), 0)  AS totalAmount,
+               COALESCE(SUM(CASE WHEN DATE(create_time) = CURDATE() THEN 1 ELSE 0 END), 0) AS todayOrders,
+               COALESCE(SUM(CASE WHEN DATE(create_time) = CURDATE() AND status = 'COMPLETED'
+                                 THEN amount ELSE 0 END), 0)                            AS todayAmount
+        FROM trade_order_zlf
+    </select>
+</mapper>

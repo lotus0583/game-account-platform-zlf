@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  交易评价 Mapper（trade_review_zlf）
+  项目：game-account-platform-zlf  作者：zlf  案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.order.mapper.TradeReviewMapper">
+
+    <resultMap id="BaseResultMap" type="com.zlf.gametrade.order.entity.TradeReviewZlf">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="account_id" property="accountId"/>
+        <result column="reviewer_id" property="reviewerId"/>
+        <result column="target_user_id" property="targetUserId"/>
+        <result column="rating" property="rating"/>
+        <result column="content" property="content"/>
+        <result column="anonymous" property="anonymous"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, order_no, account_id, reviewer_id, target_user_id, rating, content, anonymous, create_time
+    </sql>
+
+    <!-- 新增评价：order_no 唯一键 uk_review_order_zlf 保证一单一评 -->
+    <insert id="insert" parameterType="com.zlf.gametrade.order.entity.TradeReviewZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO trade_review_zlf (order_no, account_id, reviewer_id, target_user_id,
+                                      rating, content, anonymous, create_time)
+        VALUES (#{orderNo}, #{accountId}, #{reviewerId}, #{targetUserId},
+                #{rating}, #{content}, #{anonymous}, #{createTime})
+    </insert>
+
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM trade_review_zlf
+        WHERE order_no = #{orderNo}
+    </select>
+</mapper>

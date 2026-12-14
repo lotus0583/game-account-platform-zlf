@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  订单操作日志 Mapper（order_operation_log_zlf）
+  项目：game-account-platform-zlf  作者：zlf  案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.order.mapper.OrderOperationLogMapper">
+
+    <resultMap id="BaseResultMap" type="com.zlf.gametrade.order.entity.OrderOperationLogZlf">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="operator_role" property="operatorRole"/>
+        <result column="action" property="action"/>
+        <result column="before_status" property="beforeStatus"/>
+        <result column="after_status" property="afterStatus"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, order_no, operator_id, operator_role, action, before_status, after_status, remark, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.order.entity.OrderOperationLogZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO order_operation_log_zlf (order_no, operator_id, operator_role, action,
+                                             before_status, after_status, remark, create_time)
+        VALUES (#{orderNo}, #{operatorId}, #{operatorRole}, #{action},
+                #{beforeStatus}, #{afterStatus}, #{remark}, #{createTime})
+    </insert>
+
+    <select id="selectByOrderNo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM order_operation_log_zlf
+        WHERE order_no = #{orderNo}
+        ORDER BY create_time ASC, id ASC
+    </select>
+</mapper>

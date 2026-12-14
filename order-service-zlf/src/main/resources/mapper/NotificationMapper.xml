@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  站内通知 Mapper（order_notification_zlf）
+  项目：game-account-platform-zlf  作者：zlf  案例：WEFW-XYES
+-->
+<mapper namespace="com.zlf.gametrade.order.mapper.NotificationMapper">
+
+    <resultMap id="BaseResultMap" type="com.zlf.gametrade.order.entity.OrderNotificationZlf">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="type" property="type"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="read_flag" property="readFlag"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, user_id, title, content, type, order_no, read_flag, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.zlf.gametrade.order.entity.OrderNotificationZlf"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO order_notification_zlf (user_id, title, content, type, order_no, read_flag, create_time)
+        VALUES (#{userId}, #{title}, #{content}, #{type}, #{orderNo}, #{readFlag}, #{createTime})
+    </insert>
+
+    <!-- 仅查询本人通知，可按已读标记过滤 -->
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM order_notification_zlf
+        WHERE user_id = #{userId}
+        <if test="readFlag != null">
+            AND read_flag = #{readFlag}
+        </if>
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        FROM order_notification_zlf
+        WHERE id = #{id}
+    </select>
+
+    <!-- 标记已读：限定本人且仅更新未读数据（幂等） -->
+    <update id="updateRead">
+        UPDATE order_notification_zlf
+        SET read_flag = 1
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND read_flag = 0
+    </update>
+
+    <!-- 全部标记已读 -->
+    <update id="updateAllRead">
+        UPDATE order_notification_zlf
+        SET read_flag = 1
+        WHERE user_id = #{userId}
+          AND read_flag = 0
+    </update>
+</mapper>
