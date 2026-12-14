@@ -1,0 +1,6 @@
+=================================================================
+  Game Account Trading Platform  (Microservices)
+  Project : game-account-platform-zlf
+  Author  : zlf      Case : WEFW-XYES
+  Service : ${spring.application.name}
+=================================================================

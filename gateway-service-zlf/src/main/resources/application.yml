@@ -1,0 +1,98 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service-zlf
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        group: ZLF_GAME_GROUP
+    gateway:
+      # 关闭按服务名自动生成路由，全部使用下方显式路由（符合“通过服务名称转发”要求）
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        # ---------------- 业务路由（zlf） ----------------
+        - id: user-service-zlf
+          uri: lb://user-service-zlf
+          predicates:
+            - Path=/api/users-zlf/**
+        - id: product-service-zlf
+          uri: lb://product-service-zlf
+          predicates:
+            - Path=/api/accounts-zlf/**,/api/games-zlf/**,/api/categories-zlf/**,/api/favorites-zlf/**,/api/reports-zlf/**
+        - id: order-service-zlf
+          uri: lb://order-service-zlf
+          predicates:
+            - Path=/api/orders-zlf/**,/api/notifications-zlf/**
+        # ---------------- 统一 Swagger 文档路由（zlf） ----------------
+        - id: doc-user-service-zlf
+          uri: lb://user-service-zlf
+          predicates:
+            - Path=/v3/api-docs-user-zlf
+          filters:
+            - RewritePath=/v3/api-docs-user-zlf, /v3/api-docs
+        - id: doc-product-service-zlf
+          uri: lb://product-service-zlf
+          predicates:
+            - Path=/v3/api-docs-product-zlf
+          filters:
+            - RewritePath=/v3/api-docs-product-zlf, /v3/api-docs
+        - id: doc-order-service-zlf
+          uri: lb://order-service-zlf
+          predicates:
+            - Path=/v3/api-docs-order-zlf
+          filters:
+            - RewritePath=/v3/api-docs-order-zlf, /v3/api-docs
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+            maxAge: 3600
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: 01 用户服务（user-service-zlf）
+        url: /v3/api-docs-user-zlf
+      - name: 02 商品账号服务（product-service-zlf）
+        url: /v3/api-docs-product-zlf
+      - name: 03 订单服务（order-service-zlf）
+        url: /v3/api-docs-order-zlf
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+
+# ============================ zlf 项目自定义配置 ============================
+zlf:
+  game:
+    case-code: WEFW-XYES
+    author: zlf
+    jwt:
+      secret: zlf-game-account-platform-jwt-secret-key-2026-wefw-xyes
+      issuer: zlf-game-account-platform-zlf
+    internal:
+      token: zlf-internal-call-token-2026
+      header: X-Internal-Token
+
+logging:
+  level:
+    root: info
+    com.zlf.gametrade: debug
+    org.springframework.cloud.gateway: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-}] %logger{40} - %msg%n"
