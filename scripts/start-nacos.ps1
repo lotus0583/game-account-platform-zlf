@@ -2,6 +2,8 @@
 # Nacos 启动脚本（zlf / WEFW-XYES）
 # 用法：powershell -ExecutionPolicy Bypass -File .\scripts\start-nacos.ps1
 # 说明：Nacos 单机模式运行在 8848 端口，控制台 http://localhost:8848/nacos
+#       新版脚本在后台启动 Nacos 并等待就绪后立即返回；
+#       （旧版用 cmd /c startup.cmd 会一直占用当前终端，直到 Nacos 退出）
 # =============================================================================
 param(
     [string]$NacosHome = "E:\springqm\tools-zlf\nacos",
@@ -31,10 +33,21 @@ if ($running) {
     exit 0
 }
 
-Write-Host "[ZLF] 正在启动 Nacos（standalone）..." -ForegroundColor Yellow
-Push-Location (Join-Path $NacosHome "bin")
-cmd /c "startup.cmd -m standalone"
-Pop-Location
+$logDir = Join-Path $NacosHome "logs"
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$outLog = Join-Path $logDir "start.out"
+$errLog = Join-Path $logDir "start.err"
+
+Write-Host "[ZLF] 正在后台启动 Nacos（standalone）..." -ForegroundColor Yellow
+# Nacos 自带的 startup.cmd 是前台运行（最后一行 %COMMAND% 不会返回），
+# 这里用 Start-Process 把它放到后台并重定向输出，脚本继续轮询 8848，就绪后返回，
+# 当前终端不会被 Nacos 占用。
+Start-Process -FilePath "cmd.exe" `
+    -ArgumentList @("/c", "startup.cmd -m standalone") `
+    -WorkingDirectory (Join-Path $NacosHome "bin") `
+    -RedirectStandardOutput $outLog `
+    -RedirectStandardError $errLog `
+    -WindowStyle Hidden
 
 # 等待就绪（最多 90 秒）
 for ($i = 1; $i -le 90; $i++) {
@@ -43,11 +56,12 @@ for ($i = 1; $i -le 90; $i++) {
         $resp = Invoke-WebRequest -Uri "http://127.0.0.1:8848/nacos/v1/console/health/readiness" -UseBasicParsing -TimeoutSec 2
         if ($resp.StatusCode -eq 200) {
             Write-Host "[ZLF] Nacos 启动成功：http://localhost:8848/nacos （默认账号 nacos/nacos）" -ForegroundColor Green
+            Write-Host "      Nacos 在后台运行，当前终端可继续输入命令；日志：$outLog" -ForegroundColor DarkGray
             exit 0
         }
     } catch {
         # 继续等待
     }
 }
-Write-Host "[ZLF] Nacos 启动超时，请查看 $NacosHome\logs\start.out" -ForegroundColor Red
+Write-Host "[ZLF] Nacos 启动超时，请查看 $outLog" -ForegroundColor Red
 exit 1

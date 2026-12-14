@@ -71,6 +71,8 @@ game-account-platform-zlf/
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\start-all.ps1
    ```
+   > 新版脚本会自动停止旧服务（避免 jar 被占用导致 `mvn clean` 报 `Failed to delete ...jar`）、自动拉起未运行的 Nacos、构建并等待 4 个服务端口就绪；只想重启不重新构建可加 `-SkipBuild`。`start-nacos.ps1` 现在后台启动 Nacos，就绪后立即返回，不再占用终端。
+
 4. **访问前端界面**：<http://localhost:8080/>（账号图录；无需构建，随网关启动即可）
 5. **访问接口文档**：
    - 网关聚合入口：<http://localhost:8080/swagger-ui.html>
