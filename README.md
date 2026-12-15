@@ -25,7 +25,7 @@
 | 接口文档 | Springdoc OpenAPI + Swagger UI |
 | 鉴权 | 自研 JWT 拦截器 + AOP 权限校验（非 Spring Security，属扩展） |
 | 测试 | JUnit 5 + Mockito + Spring Boot Test |
-| 前端界面 | 原生 HTML + CSS + JavaScript（ES Modules），无框架、无构建、无第三方依赖，由网关托管静态资源 |
+| 前端界面 | 原生 HTML + CSS + JavaScript（ES Modules）+ ECharts 5.6.0（本地引入）；无框架、无构建，由网关托管静态资源 |
 
 ## 二、模块与端口
 
@@ -87,8 +87,9 @@ game-account-platform-zlf/
 - **页面**：市场（筛选/排序/分页/热度榜）、账号档案（图版/价格/卖家/收藏/举报/下单弹窗）、挂牌与编辑、我的（挂牌/买卖订单/收藏/通知/资料与密码）、订单详情（支付/取消/确认/评价/操作日志）、管理台（待审核/举报处理/用户/游戏与分类/平台数据）。
 - **覆盖**：47 个对外接口（7 个 `/internal-zlf/**` 内部接口不暴露给前端）；JWT 登录态、401 自动回登录、角色守卫（管理台仅管理员）。
 - **设计**：纸质图录 / 交易台账方向（暖纸底、墨色字、单一朱砂强调色、宋体标题、等宽数字、印章式状态），参考开源 [taste-skill](https://github.com/Leonxlnx/taste-skill) 的反模板原则，不使用渐变、紫色、Emoji 与营销套话；无真实游戏图时使用程序生成的「图版」占位，卖家真实图片加载失败自动回退。
-- **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + `assets/js/**`，12 个文件约 4178 行，零第三方依赖）。
-- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-shots-zlf\`。
+- **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + `assets/js/**` 12 个文件约 4178 行 + 本地引入的 `assets/js/vendor/echarts.min.js` 5.6.0，Apache-2.0）。
+- **数据可视化**：管理台「平台数据」用 ECharts 5.6.0 渲染「各游戏在售账号数量」横向条形图与「订单状态分布」环形图，数据来自商品/订单服务统计接口，浏览器本地渲染、无外部数据源。
+- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-shots-zlf\`、`..\docs-zlf\report-shots-zlf\`。
 
 ## 六、演示账号（初始化数据）
 
@@ -143,7 +144,8 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 | `05-IDEA配置检查与调试报告-zlf.md` | IDEA 配置检查与修复记录 |
 | `06-功能验证与接口测试记录-zlf.md/.json` | 57 项端到端验证记录 |
 | `07-系统测试报告-zlf.md` | 测试方案、用例与结果分析 |
-| `08-前端设计与演示说明-zlf.md` | 前端「账号图录」设计方向、功能地图、Taste Skill 落地、自测与截图 |
+| `08-前端设计与演示说明-zlf.md` | 前端「账号图录」设计方向、功能地图、Taste Skill 落地、ECharts 可视化、自测与截图 |
+| `微服务架构系统开发综合实训_学生项目设计报告_张林锋_242154101446.docx` | 按实训模板撰写的正式设计报告（含运行截图与测试记录） |
 
 ## 十、三次考核阶段包（工作区 `deliverables-zlf/`）
 
