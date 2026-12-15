@@ -16,6 +16,104 @@ const state = {
   userPage: 1,
 };
 
+let statsCharts = [];
+let statsResizeBound = false;
+
+function disposeStatsCharts() {
+  statsCharts.forEach((chart) => {
+    try { chart.dispose(); } catch (err) { /* ignore */ }
+  });
+  statsCharts = [];
+}
+
+function renderStatsCharts(gameCounts, orders) {
+  if (!window.echarts) return;
+  const ink = '#1a1915';
+  const accent = '#982c17';
+  const muted = '#756f60';
+  const line = '#d6cfbf';
+  const fontFamily = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
+  const gamesEl = document.getElementById('chart-games');
+  const ordersEl = document.getElementById('chart-orders');
+  if (!gamesEl || !ordersEl) return;
+
+  const games = [...gameCounts].sort((a, b) => Number(a.count) - Number(b.count));
+  const maxCount = games.reduce((max, item) => Math.max(max, Number(item.count) || 0), 0);
+  const gameChart = window.echarts.init(gamesEl, null, { renderer: 'canvas' });
+  gameChart.setOption({
+    animationDuration: 500,
+    textStyle: { fontFamily, color: '#3e3b32' },
+    grid: { left: 8, right: 34, top: 8, bottom: 8, containLabel: true },
+    tooltip: {
+      trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: ink, borderWidth: 0,
+      textStyle: { color: '#f1eee5', fontFamily },
+    },
+    xAxis: {
+      type: 'value', minInterval: 1, axisLine: { show: false }, axisTick: { show: false },
+      splitLine: { lineStyle: { color: line, type: 'dashed' } },
+      axisLabel: { color: muted, fontFamily },
+    },
+    yAxis: {
+      type: 'category', data: games.map((item) => item.gameName),
+      axisLine: { lineStyle: { color: ink } }, axisTick: { show: false },
+      axisLabel: { color: '#3e3b32', fontSize: 12, fontFamily },
+    },
+    series: [{
+      name: '在售数量', type: 'bar', barWidth: 14,
+      data: games.map((item) => {
+        const value = Number(item.count) || 0;
+        return {
+          value,
+          itemStyle: { color: value === maxCount && maxCount > 0 ? accent : '#2c2b25' },
+        };
+      }),
+      label: { show: true, position: 'right', color: '#3e3b32', fontFamily, fontSize: 11 },
+    }],
+  });
+
+  const statuses = [
+    { name: '待付款', value: Number(orders.pendingPayment) || 0, itemStyle: { color: '#b07a2a' } },
+    { name: '已付款', value: Number(orders.paid) || 0, itemStyle: { color: '#5b6b78' } },
+    { name: '已完成', value: Number(orders.completed) || 0, itemStyle: { color: '#3f5a4a' } },
+    { name: '已取消', value: Number(orders.cancelled) || 0, itemStyle: { color: '#a39c8c' } },
+  ];
+  const totalOrders = Number(orders.totalOrders) || 0;
+  const orderChart = window.echarts.init(ordersEl, null, { renderer: 'canvas' });
+  orderChart.setOption({
+    animationDuration: 500,
+    textStyle: { fontFamily, color: '#3e3b32' },
+    tooltip: {
+      trigger: 'item', formatter: '{b}：{c} 单（{d}%）', backgroundColor: ink, borderWidth: 0,
+      textStyle: { color: '#f1eee5', fontFamily },
+    },
+    legend: {
+      bottom: 0, left: 'center', icon: 'rect', itemWidth: 10, itemHeight: 10, itemGap: 16,
+      textStyle: { color: '#3e3b32', fontSize: 12, fontFamily },
+    },
+    graphic: [
+      { type: 'text', left: 'center', top: '35%', style: { text: String(totalOrders), fill: ink, font: '600 24px "Segoe UI", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
+      { type: 'text', left: 'center', top: '45%', style: { text: '订单总数', fill: muted, font: '12px "Segoe UI", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
+    ],
+    series: [{
+      name: '订单状态', type: 'pie', radius: ['50%', '70%'], center: ['50%', '42%'],
+      itemStyle: { borderColor: '#faf8f1', borderWidth: 2 },
+      label: { show: false }, labelLine: { show: false },
+      emphasis: { scaleSize: 4 },
+      data: statuses,
+    }],
+  });
+
+  statsCharts = [gameChart, orderChart];
+  if (!statsResizeBound) {
+    statsResizeBound = true;
+    window.addEventListener('resize', () => {
+      statsCharts.forEach((chart) => {
+        try { chart.resize(); } catch (err) { /* ignore */ }
+      });
+    });
+  }
+}
+
 const TABS = [
   ['audit', '待审核'],
   ['reports', '举报处理'],
@@ -452,13 +550,13 @@ export async function renderAdmin({ root }) {
   }
 
   async function renderStats() {
+    disposeStatsCharts();
     body.innerHTML = '<div class="notice">读取平台数据</div>';
     try {
       const [users, accounts, orders] = await Promise.all([
         api.userStatistics(), api.accountStatistics(), api.orderStatistics(),
       ]);
       const gameCounts = (accounts && accounts.gameCounts) || [];
-      const maxCount = gameCounts.reduce((max, item) => Math.max(max, Number(item.count) || 0), 0) || 1;
       body.innerHTML = `<section style="margin-bottom:28px">
         <h2 class="block-title">用户</h2>
         <div class="stat-grid">
@@ -476,18 +574,8 @@ export async function renderAdmin({ root }) {
           <div class="stat-cell"><div class="s-label">锁定 / 售出</div><div class="s-value">${fmtInt(accounts.locked)} / ${fmtInt(accounts.sold)}</div><div class="s-sub">已下架 ${fmtInt(accounts.offline)}</div></div>
           <div class="stat-cell"><div class="s-label">浏览 / 收藏</div><div class="s-value">${fmtInt(accounts.totalViewCount)} / ${fmtInt(accounts.totalFavoriteCount)}</div><div class="s-sub">全平台累计</div></div>
         </div>
-        <div style="margin-top:18px">
-          <h3 class="sub-title">各游戏在售数量</h3>
-          <div class="bar-list">
-            ${gameCounts.length ? gameCounts.map((item) => `<div class="bar-row">
-              <span>${escapeHtml(item.gameName)}</span>
-              <span class="bar-track"><span class="bar-fill" style="width:${Number(item.count) > 0 ? Math.max(4, Math.round((Number(item.count) / maxCount) * 100)) : 0}%"></span></span>
-              <span class="bar-value">${fmtInt(item.count)}</span>
-            </div>`).join('') : '<p class="muted small">暂无数据</p>'}
-          </div>
-        </div>
       </section>
-      <section>
+      <section style="margin-bottom:28px">
         <h2 class="block-title">订单</h2>
         <div class="stat-grid">
           <div class="stat-cell"><div class="s-label">订单总数</div><div class="s-value">${fmtInt(orders.totalOrders)}</div><div class="s-sub">今日新增 ${fmtInt(orders.todayOrders)}</div></div>
@@ -495,7 +583,22 @@ export async function renderAdmin({ root }) {
           <div class="stat-cell"><div class="s-label">待付款 / 已付款</div><div class="s-value">${fmtInt(orders.pendingPayment)} / ${fmtInt(orders.paid)}</div><div class="s-sub">当前进行中</div></div>
           <div class="stat-cell"><div class="s-label">累计完成金额</div><div class="s-value">¥${fmtMoney(orders.totalAmount)}</div><div class="s-sub">今日 ¥${fmtMoney(orders.todayAmount)}</div></div>
         </div>
+      </section>
+      <section>
+        <h2 class="block-title">数据可视化</h2>
+        <p class="sub" style="margin-bottom:12px;color:var(--muted);font-size:13px">数据来自用户、商品（账号）与订单三个服务的统计接口，图表由 ECharts 5.6 在浏览器本地渲染，不使用外部数据源。</p>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3 class="sub-title">各游戏在售账号数量</h3>
+            <div class="chart" id="chart-games" role="img" aria-label="各游戏在售账号数量条形图"></div>
+          </div>
+          <div class="chart-card">
+            <h3 class="sub-title">订单状态分布</h3>
+            <div class="chart" id="chart-orders" role="img" aria-label="订单状态分布环形图"></div>
+          </div>
+        </div>
       </section>`;
+      renderStatsCharts(gameCounts, orders);
     } catch (err) {
       body.innerHTML = `<div class="notice notice-accent">${escapeHtml(err.message || '读取失败')}</div>`;
     }
@@ -511,6 +614,7 @@ export async function renderAdmin({ root }) {
   }
 
   async function renderBody() {
+    disposeStatsCharts();
     if (state.tab === 'audit') await renderAudit();
     else if (state.tab === 'reports') await renderReports();
     else if (state.tab === 'users') await renderUsers();
