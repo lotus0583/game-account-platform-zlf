@@ -90,7 +90,7 @@ game-account-platform-zlf/
 - **LeiBox 组件（当前 skill）**：按 LeiBox 组件库选型并接入三个 vanilla 原生 DOM 组件（源码在 `assets/js/vendor/leibox/`，保留来源声明 `NOTICE.md`，详见 `docs-zlf/08`）：① `ai-generating` 点阵加载 → 市场列表 / 账号档案 / 路由切换 loading；② `stacked-metadata` 标签叠放展开 → 市场页「一笔交易，五步留痕」五步交易流程（悬停/聚焦展开机制标签）；③ `soft-action-wheel` 柔光环形菜单 → 市场 / 账号档案页右下角「快捷入口」（管理台、市场、站内通知、我的、我的订单、挂牌账号；桌面显示、移动端收起）。适配层在 `assets/js/leibox.js`。
 - **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + 自有 `assets/js/**` 11 个文件，13 个自有文件约 4064 行；另有 LeiBox 组件源码 4 个 JS 文件约 755 行 + 本地引入的 `assets/js/vendor/echarts.min.js` 5.6.0，Apache-2.0）。
 - **数据可视化**：管理台「平台数据」用 ECharts 5.6.0 渲染「各游戏在售账号数量」横向条形图与「订单状态分布」环形图，已改为纯黑白灰阶配色；数据来自商品/订单服务统计接口，浏览器本地渲染、无外部数据源。
-- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-mono-shots-zlf\`（新版黑白截图 31 张）、`..\docs-zlf\frontend-shots-zlf\` 与 `..\docs-zlf\report-shots-zlf\`（旧暖纸版历史存档）。
+- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-mono-shots-zlf\`（新版黑白截图 31 张）、`..\docs-zlf\report-shots-zlf\`（报告截图集，前端部分已同步为 MONO 版）；`..\docs-zlf\frontend-shots-zlf\` 为旧暖纸版历史存档。课程设计报告已同步为 v1.2.0（73 页，2026-12-16）。
 
 ## 六、演示账号（初始化数据）
 
