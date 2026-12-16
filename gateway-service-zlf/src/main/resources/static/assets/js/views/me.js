@@ -59,16 +59,19 @@ function orderRow(order) {
   </tr>`;
 }
 
-export async function renderMe({ root }) {
+export async function renderMe({ root, query }) {
   if (!session.loggedIn) {
     navigate('#/login?next=%2Fme');
     return;
   }
+  const queryTab = query && query.get ? query.get('tab') : '';
+  state.tab = TABS.some(([key]) => key === queryTab) ? queryTab : 'listings';
   const user = session.user;
 
   root.innerHTML = `<div class="wrap">
     <div class="me-head">
       <div>
+        <p class="eyebrow"><span>04</span> ACCOUNT / 我的</p>
         <h1>我的</h1>
         <p class="muted small" style="margin-top:4px">${escapeHtml(user.username)} · ${escapeHtml(roleText(user.role))}</p>
       </div>
@@ -83,11 +86,12 @@ export async function renderMe({ root }) {
   </div>`;
 
   root.querySelectorAll('[data-tab]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.tab = button.dataset.tab;
-      root.querySelectorAll('[data-tab]').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
-      renderBody();
-    });
+      button.addEventListener('click', () => {
+        state.tab = button.dataset.tab;
+        root.querySelectorAll('[data-tab]').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
+        try { history.replaceState(null, '', `#/me?tab=${state.tab}`); } catch (err) { /* ignore */ }
+        renderBody();
+      });
   });
 
   const body = root.querySelector('#me-body');

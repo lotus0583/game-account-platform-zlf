@@ -24,8 +24,12 @@ export async function renderLogin({ root, query }) {
 
   root.innerHTML = `<div class="auth-grid">
     <section class="auth-left">
+      <span class="auth-watermark" aria-hidden="true">ZLF</span>
       <div>
-        <p class="auth-kicker">ZLF EXCHANGE / 课程设计项目</p>
+        <div class="auth-top">
+          <p class="auth-kicker">ZLF EXCHANGE / 课程设计项目</p>
+          <span class="auth-edition">MONO · 黑白版</span>
+        </div>
         <h1>账号的挂牌、审核，<br><em>交割</em>摆在这张台面上。</h1>
         <p class="auth-lead">卖家挂牌，管理员审核，买家下单，系统锁定账号。确认交易后，账号售出或归还。金额由服务端计算，每一次状态变更都会留档。</p>
         <ol class="auth-steps">

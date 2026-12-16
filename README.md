@@ -86,10 +86,11 @@ game-account-platform-zlf/
 
 - **页面**：市场（筛选/排序/分页/热度榜）、账号档案（图版/价格/卖家/收藏/举报/下单弹窗）、挂牌与编辑、我的（挂牌/买卖订单/收藏/通知/资料与密码）、订单详情（支付/取消/确认/评价/操作日志）、管理台（待审核/举报处理/用户/游戏与分类/平台数据）。
 - **覆盖**：47 个对外接口（7 个 `/internal-zlf/**` 内部接口不暴露给前端）；JWT 登录态、401 自动回登录、角色守卫（管理台仅管理员）。
-- **设计**：纸质图录 / 交易台账方向（暖纸底、墨色字、单一朱砂强调色、宋体标题、等宽数字、印章式状态），参考开源 [taste-skill](https://github.com/Leonxlnx/taste-skill) 的反模板原则，不使用渐变、紫色、Emoji 与营销套话；无真实游戏图时使用程序生成的「图版」占位，卖家真实图片加载失败自动回退。
-- **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + `assets/js/**` 12 个文件约 4178 行 + 本地引入的 `assets/js/vendor/echarts.min.js` 5.6.0，Apache-2.0）。
-- **数据可视化**：管理台「平台数据」用 ECharts 5.6.0 渲染「各游戏在售账号数量」横向条形图与「订单状态分布」环形图，数据来自商品/订单服务统计接口，浏览器本地渲染、无外部数据源。
-- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-shots-zlf\`、`..\docs-zlf\report-shots-zlf\`。
+- **设计 · MONO 黑白版**：全站纯黑白视觉系统（`#f2f2ef` 底、`#0a0a0a` 墨黑、灰阶、细线、无圆角、无暖色/纸质纹理）；黑底巨型 hero + 三列黑框账号卡片 + 硬投影悬停、黑底价格带、反白页脚、黑底登录/注册分屏；状态标签改为黑白印章（实心 / 描边 / 灰阶 / 虚线）；图版为黑底巨型编号 + 灰阶纹样 + 大字游戏名，卖家图片加载失败自动回退；标题使用重字重无衬线，编号/数据用等宽字体。
+- **LeiBox 组件（当前 skill）**：按 LeiBox 组件库选型并接入三个 vanilla 原生 DOM 组件（源码在 `assets/js/vendor/leibox/`，保留来源声明 `NOTICE.md`，详见 `docs-zlf/08`）：① `ai-generating` 点阵加载 → 市场列表 / 账号档案 / 路由切换 loading；② `stacked-metadata` 标签叠放展开 → 市场页「一笔交易，五步留痕」五步交易流程（悬停/聚焦展开机制标签）；③ `soft-action-wheel` 柔光环形菜单 → 市场 / 账号档案页右下角「快捷入口」（管理台、市场、站内通知、我的、我的订单、挂牌账号；桌面显示、移动端收起）。适配层在 `assets/js/leibox.js`。
+- **文件**：`gateway-service-zlf/src/main/resources/static/`（`index.html` + `assets/css/app.css` + 自有 `assets/js/**` 11 个文件，13 个自有文件约 4064 行；另有 LeiBox 组件源码 4 个 JS 文件约 755 行 + 本地引入的 `assets/js/vendor/echarts.min.js` 5.6.0，Apache-2.0）。
+- **数据可视化**：管理台「平台数据」用 ECharts 5.6.0 渲染「各游戏在售账号数量」横向条形图与「订单状态分布」环形图，已改为纯黑白灰阶配色；数据来自商品/订单服务统计接口，浏览器本地渲染、无外部数据源。
+- **说明与截图**：`..\docs-zlf\08-前端设计与演示说明-zlf.md`、`..\docs-zlf\frontend-mono-shots-zlf\`（新版黑白截图 31 张）、`..\docs-zlf\frontend-shots-zlf\` 与 `..\docs-zlf\report-shots-zlf\`（旧暖纸版历史存档）。
 
 ## 六、演示账号（初始化数据）
 
@@ -144,7 +145,7 @@ IDEA 打开本项目后，可直接运行 `.idea/runConfigurations` 中的配置
 | `05-IDEA配置检查与调试报告-zlf.md` | IDEA 配置检查与修复记录 |
 | `06-功能验证与接口测试记录-zlf.md/.json` | 57 项端到端验证记录 |
 | `07-系统测试报告-zlf.md` | 测试方案、用例与结果分析 |
-| `08-前端设计与演示说明-zlf.md` | 前端「账号图录」设计方向、功能地图、Taste Skill 落地、ECharts 可视化、自测与截图 |
+| `08-前端设计与演示说明-zlf.md` | 前端「账号图录 · MONO 黑白版」设计方向、LeiBox 组件落点（点阵加载 / 交易流程 / 快捷入口）、功能地图、ECharts 单色可视化、自测与截图 |
 | `微服务架构系统开发综合实训_学生项目设计报告_张林锋_242154101446.docx` | 按实训模板撰写的正式设计报告（含运行截图与测试记录） |
 
 ## 十、三次考核阶段包（工作区 `deliverables-zlf/`）

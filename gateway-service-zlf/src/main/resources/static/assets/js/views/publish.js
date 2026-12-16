@@ -80,6 +80,7 @@ export async function renderPublish({ root, params }) {
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
       <div>
+        <p class="eyebrow"><span>03</span> PUBLISH / ${editId ? '编辑挂牌' : '挂牌账号'}</p>
         <h1>${editId ? '编辑挂牌' : '挂牌账号'}</h1>
         <p class="sub">${editId ? '修改后需要重新审核，审核通过才会回到在售。' : '填写账号信息后提交审核。管理员通过后，账号出现在市场里。'}</p>
       </div>
@@ -88,7 +89,7 @@ export async function renderPublish({ root, params }) {
 
     <form id="publish-form" novalidate>
       <div class="form-grid">
-        <section class="form-section span-2" style="border-top:1px solid var(--ink);padding-top:14px">
+        <section class="form-section span-2">
           <h2 class="block-title">账号归属</h2>
           <div class="form-grid">
             <div class="field">

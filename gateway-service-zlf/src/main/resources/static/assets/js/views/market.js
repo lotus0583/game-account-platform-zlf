@@ -5,6 +5,7 @@ import {
   bindPlateImages, emptyState, escapeHtml, fmtMoney, pagination,
   plate, setLoading, toast, tradeTypeText,
 } from '../ui.js';
+import { mountDotLoader, mountTradeFlow } from '../leibox.js';
 
 const state = {
   pageNum: 1,
@@ -76,15 +77,23 @@ function gameOptions() {
 
 export async function renderMarket({ root }) {
   root.innerHTML = `<div class="wrap">
-    <div class="page-head">
-      <div>
-        <h1>在售账号</h1>
-        <p class="sub">每一条挂牌都经过管理员审核。价格由卖家填写，订单金额由服务端重新计算。</p>
+    <section class="market-hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span>01</span> MARKET / 在售市场</p>
+        <h1>在售账号<span class="hero-dot">.</span></h1>
+        <p class="sub">每条挂牌均经管理员审核；价格由卖家填写，订单金额由服务端计算。</p>
+        <ul class="hero-tags" aria-label="平台规则">
+          <li>人工审核</li><li>一账号一单</li><li>模拟支付</li><li>全程留痕</li>
+        </ul>
       </div>
-      <div class="head-side"><span class="count" id="market-count">读取中</span></div>
-    </div>
+      <div class="hero-side">
+        <span class="hero-count" id="market-count">读取中</span>
+        <span class="hero-side-label">ON SALE / 当前在售</span>
+      </div>
+    </section>
     <div class="market-layout">
       <aside class="filter-rail" aria-label="筛选条件">
+        <div class="rail-head"><span>筛选条件</span><span class="mono">FILTER</span></div>
         <button type="button" class="filter-toggle btn btn-secondary btn-sm" aria-expanded="false" aria-controls="filter-form">筛选条件</button>
         <form id="filter-form">
           <div class="filter-groups">
@@ -149,23 +158,22 @@ export async function renderMarket({ root }) {
         <div class="list-cols" aria-hidden="true">
           <span>图版</span><span>账号</span><span>账号数据</span><span style="text-align:right">价格</span><span></span>
         </div>
-        <div id="account-list" aria-live="polite"><div class="loading-rows"><div class="loading-row"></div><div class="loading-row"></div><div class="loading-row"></div></div></div>
+        <div id="account-list" aria-live="polite"><div class="loader-panel" id="market-list-loader"></div></div>
         <div id="market-pagination"></div>
+
+        <section class="flow-band" aria-labelledby="flow-title">
+          <div class="flow-head">
+            <p class="eyebrow"><span>02</span> HOW IT WORKS</p>
+            <p class="flow-lead">从挂牌到评价，每一步都有状态与日志。悬停或聚焦流程行，展开该步骤的机制标签。</p>
+          </div>
+          <div id="market-flow"></div>
+        </section>
 
         <div class="market-side">
           <div class="side-block">
+            <p class="eyebrow"><span>03</span> TRENDING</p>
             <h2 class="block-title">热度靠前</h2>
             <ol class="side-list" id="hot-list"><li class="muted small">读取中</li></ol>
-          </div>
-          <div class="side-block">
-            <h2 class="block-title">怎么成交</h2>
-            <ol class="steps-list">
-              <li>卖家挂牌，填写账号数据与价格。</li>
-              <li>管理员审核，通过后进入在售。</li>
-              <li>买家下单，账号当场锁定。</li>
-              <li>支付后确认交易，账号售出或归还。</li>
-              <li>买家评价，卖家信用分变动。</li>
-            </ol>
           </div>
         </div>
       </div>
@@ -179,6 +187,9 @@ export async function renderMarket({ root }) {
   const form = root.querySelector('#filter-form');
   const filterRail = root.querySelector('.filter-rail');
   const filterToggle = root.querySelector('.filter-toggle');
+  const flowHost = root.querySelector('#market-flow');
+  if (flowHost) mountTradeFlow(flowHost);
+  let listLoader = null;
   filterToggle.addEventListener('click', () => {
     const open = filterRail.classList.toggle('open');
     filterToggle.setAttribute('aria-expanded', String(open));
@@ -212,8 +223,14 @@ export async function renderMarket({ root }) {
   async function load() {
     lastQuery = { ...state };
     setLoading(true);
-    list.innerHTML = '<div class="loading-rows"><div class="loading-row"></div><div class="loading-row"></div><div class="loading-row"></div></div>';
+    if (listLoader) {
+      try { listLoader.destroy(); } catch (err) { /* ignore */ }
+      listLoader = null;
+    }
+    list.innerHTML = '<div class="loader-panel" id="market-list-loader"></div>';
+    listLoader = mountDotLoader(root.querySelector('#market-list-loader'), '正在检索在售账号');
     pager.innerHTML = '';
+    const startedAt = performance.now();
     try {
       const page = await api.accounts({
         pageNum: lastQuery.pageNum,
@@ -228,9 +245,16 @@ export async function renderMarket({ root }) {
         status: 'ON_SALE',
         sortBy: lastQuery.sortBy,
       });
+      // 本地接口很快；给点阵加载一个最短可见窗口（约 380ms），避免一闪而过。
+      const elapsed = performance.now() - startedAt;
+      if (elapsed < 380) await new Promise((resolve) => window.setTimeout(resolve, 380 - elapsed));
+      if (listLoader) {
+        try { listLoader.destroy(); } catch (err) { /* ignore */ }
+        listLoader = null;
+      }
       const items = (page && page.list) || [];
       countEl.textContent = `共 ${page ? page.total : 0} 条`;
-      totalEl.textContent = `${page ? page.total : 0} 条在售`;
+      totalEl.innerHTML = `${page ? page.total : 0}<small>条在售</small>`;
       if (!items.length) {
         list.innerHTML = emptyState('没有匹配的账号', '换一个关键词，或放宽价格与平台条件。', '<div style="margin-top:14px"><button type="button" class="btn btn-secondary btn-sm" data-reset>清空筛选</button></div>');
       } else {
@@ -252,10 +276,18 @@ export async function renderMarket({ root }) {
         button.addEventListener('click', reset);
       });
     } catch (err) {
+      if (listLoader) {
+        try { listLoader.destroy(); } catch (e) { /* ignore */ }
+        listLoader = null;
+      }
       list.innerHTML = `<div class="notice notice-accent">${escapeHtml(err.message || '读取账号列表失败')}</div>`;
       countEl.textContent = '读取失败';
       totalEl.textContent = '';
     } finally {
+      if (listLoader) {
+        try { listLoader.destroy(); } catch (err) { /* ignore */ }
+        listLoader = null;
+      }
       setLoading(false);
     }
   }

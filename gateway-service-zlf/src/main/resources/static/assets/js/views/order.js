@@ -57,7 +57,7 @@ export async function renderOrder({ root, params }) {
     <nav class="crumbs"><a href="#/me">我的</a><span class="sep">/</span><span>订单 ${escapeHtml(order.orderNo)}</span></nav>
     <div class="order-head">
       <div>
-        <p class="order-no">${escapeHtml(order.orderNo)}</p>
+        <p class="eyebrow"><span>ORDER</span> 交易订单 / ${escapeHtml(order.orderNo)}</p>
         <h1>${escapeHtml(order.accountTitle)}</h1>
         <p class="muted small" style="margin-top:4px">${escapeHtml(order.gameName || '')} · ${escapeHtml(tradeTypeText(order.tradeType))} · ${role === 'buyer' ? '你是买家' : role === 'seller' ? '你是卖家' : '管理员查看'}</p>
       </div>

@@ -28,11 +28,11 @@ function disposeStatsCharts() {
 
 function renderStatsCharts(gameCounts, orders) {
   if (!window.echarts) return;
-  const ink = '#1a1915';
-  const accent = '#982c17';
-  const muted = '#756f60';
-  const line = '#d6cfbf';
-  const fontFamily = '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
+  // MONO 黑白版：ECharts 只使用黑 / 灰阶，与全站视觉统一。
+  const ink = '#0a0a0a';
+  const muted = '#70706b';
+  const line = '#deded8';
+  const fontFamily = '"Inter", "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif';
   const gamesEl = document.getElementById('chart-games');
   const ordersEl = document.getElementById('chart-orders');
   if (!gamesEl || !ordersEl) return;
@@ -42,11 +42,11 @@ function renderStatsCharts(gameCounts, orders) {
   const gameChart = window.echarts.init(gamesEl, null, { renderer: 'canvas' });
   gameChart.setOption({
     animationDuration: 500,
-    textStyle: { fontFamily, color: '#3e3b32' },
+    textStyle: { fontFamily, color: '#2b2b28' },
     grid: { left: 8, right: 34, top: 8, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: ink, borderWidth: 0,
-      textStyle: { color: '#f1eee5', fontFamily },
+      textStyle: { color: '#f4f4ef', fontFamily },
     },
     xAxis: {
       type: 'value', minInterval: 1, axisLine: { show: false }, axisTick: { show: false },
@@ -56,7 +56,7 @@ function renderStatsCharts(gameCounts, orders) {
     yAxis: {
       type: 'category', data: games.map((item) => item.gameName),
       axisLine: { lineStyle: { color: ink } }, axisTick: { show: false },
-      axisLabel: { color: '#3e3b32', fontSize: 12, fontFamily },
+      axisLabel: { color: '#0a0a0a', fontSize: 12, fontFamily },
     },
     series: [{
       name: '在售数量', type: 'bar', barWidth: 14,
@@ -64,39 +64,39 @@ function renderStatsCharts(gameCounts, orders) {
         const value = Number(item.count) || 0;
         return {
           value,
-          itemStyle: { color: value === maxCount && maxCount > 0 ? accent : '#2c2b25' },
+          itemStyle: { color: value === maxCount && maxCount > 0 ? '#0a0a0a' : '#a9a9a2' },
         };
       }),
-      label: { show: true, position: 'right', color: '#3e3b32', fontFamily, fontSize: 11 },
+      label: { show: true, position: 'right', color: '#0a0a0a', fontFamily, fontSize: 11 },
     }],
   });
 
   const statuses = [
-    { name: '待付款', value: Number(orders.pendingPayment) || 0, itemStyle: { color: '#b07a2a' } },
-    { name: '已付款', value: Number(orders.paid) || 0, itemStyle: { color: '#5b6b78' } },
-    { name: '已完成', value: Number(orders.completed) || 0, itemStyle: { color: '#3f5a4a' } },
-    { name: '已取消', value: Number(orders.cancelled) || 0, itemStyle: { color: '#a39c8c' } },
+    { name: '待付款', value: Number(orders.pendingPayment) || 0, itemStyle: { color: '#0a0a0a' } },
+    { name: '已付款', value: Number(orders.paid) || 0, itemStyle: { color: '#3f3f3b' } },
+    { name: '已完成', value: Number(orders.completed) || 0, itemStyle: { color: '#8a8a84' } },
+    { name: '已取消', value: Number(orders.cancelled) || 0, itemStyle: { color: '#d5d5ce' } },
   ];
   const totalOrders = Number(orders.totalOrders) || 0;
   const orderChart = window.echarts.init(ordersEl, null, { renderer: 'canvas' });
   orderChart.setOption({
     animationDuration: 500,
-    textStyle: { fontFamily, color: '#3e3b32' },
+    textStyle: { fontFamily, color: '#2b2b28' },
     tooltip: {
       trigger: 'item', formatter: '{b}：{c} 单（{d}%）', backgroundColor: ink, borderWidth: 0,
-      textStyle: { color: '#f1eee5', fontFamily },
+      textStyle: { color: '#f4f4ef', fontFamily },
     },
     legend: {
       bottom: 0, left: 'center', icon: 'rect', itemWidth: 10, itemHeight: 10, itemGap: 16,
-      textStyle: { color: '#3e3b32', fontSize: 12, fontFamily },
+      textStyle: { color: '#0a0a0a', fontSize: 12, fontFamily },
     },
     graphic: [
-      { type: 'text', left: 'center', top: '35%', style: { text: String(totalOrders), fill: ink, font: '600 24px "Segoe UI", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
-      { type: 'text', left: 'center', top: '45%', style: { text: '订单总数', fill: muted, font: '12px "Segoe UI", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
+      { type: 'text', left: 'center', top: '35%', style: { text: String(totalOrders), fill: ink, font: '700 24px "Inter", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
+      { type: 'text', left: 'center', top: '45%', style: { text: '订单总数', fill: muted, font: '12px "Inter", "Microsoft YaHei", sans-serif', textAlign: 'center' }, silent: true },
     ],
     series: [{
       name: '订单状态', type: 'pie', radius: ['50%', '70%'], center: ['50%', '42%'],
-      itemStyle: { borderColor: '#faf8f1', borderWidth: 2 },
+      itemStyle: { borderColor: '#ffffff', borderWidth: 2 },
       label: { show: false }, labelLine: { show: false },
       emphasis: { scaleSize: 4 },
       data: statuses,
@@ -130,7 +130,7 @@ export async function renderAdmin({ root }) {
   state.tab = 'audit';
   root.innerHTML = `<div class="wrap">
     <div class="page-head">
-      <div><h1>管理台</h1><p class="sub">审核挂牌、处理举报、管理用户与游戏目录。所有操作都以管理员身份记录。</p></div>
+      <div><p class="eyebrow"><span>05</span> ADMIN / 管理台</p><h1>管理台</h1><p class="sub">审核挂牌、处理举报、管理用户与游戏目录。所有操作都以管理员身份记录。</p></div>
       <div class="head-side"><span class="muted small">${escapeHtml(session.user.nickname || session.user.username)}</span></div>
     </div>
     <div class="tabs" role="tablist" aria-label="管理台">

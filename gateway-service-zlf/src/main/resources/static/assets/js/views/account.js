@@ -6,6 +6,7 @@ import {
   icon, navigate, openModal, plate, ratingText, safeUrl, setLoading, stamps, toast,
   tradeTypeText,
 } from '../ui.js';
+import { mountDotLoader } from '../leibox.js';
 
 const REPORT_TYPES = ['虚假信息', '价格欺诈', '违规账号', '其他'];
 
@@ -31,7 +32,8 @@ function specRow(label, value, mono = false) {
 
 export async function renderAccount({ root, params }) {
   const id = Number(params[0]);
-  root.innerHTML = '<div class="wrap"><div class="notice">读取账号档案中</div></div>';
+  root.innerHTML = '<div class="wrap"><div class="route-loading"><div class="loader-panel" id="account-loader"></div><p class="route-loading-text">LOADING / 正在读取账号档案</p></div></div>';
+  const loader = mountDotLoader(root.querySelector('#account-loader'), '正在读取账号档案');
   setLoading(true);
   let account;
   try {
@@ -44,6 +46,7 @@ export async function renderAccount({ root, params }) {
     return;
   } finally {
     setLoading(false);
+    try { loader.destroy(); } catch (e) { /* ignore */ }
   }
 
   let seller = null;
@@ -79,6 +82,7 @@ export async function renderAccount({ root, params }) {
       </div>
 
       <div class="account-info">
+        <p class="eyebrow"><span>ARCHIVE</span> 账号档案 / ${escapeHtml(account.listingNo || String(account.id))}</p>
         <div class="account-meta">
           ${stamps.account(account.status)}
           ${stamps.audit(account.auditStatus)}

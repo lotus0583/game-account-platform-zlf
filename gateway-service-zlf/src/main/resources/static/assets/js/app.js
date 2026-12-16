@@ -2,6 +2,7 @@
 
 import { api, session, onSessionExpired } from './api.js';
 import { escapeHtml, icon, navigate, roleText, toast } from './ui.js';
+import { disposeTransient, mountDotLoader, mountQuickDock } from './leibox.js';
 
 import { renderLogin } from './views/auth.js';
 import { renderMarket } from './views/market.js';
@@ -41,25 +42,33 @@ function matchRoute(path) {
   return null;
 }
 
-function navItem(href, label, path) {
+/* 顶栏导航：编号 + 名称，MONO 版把编号当作可读的版面标记。 */
+function navItem(href, label, path, no) {
   const active = (href === '#/market' && (path === '/market' || path.startsWith('/account/')))
     || (href === '#/me' && (path === '/me' || path.startsWith('/orders/')))
     || path === href.slice(1);
-  return `<a href="${href}" ${active ? 'aria-current="page"' : ''}>${label}</a>`;
+  return `<a href="${href}" ${active ? 'aria-current="page"' : ''}><span class="nav-no">${no}</span><span>${label}</span></a>`;
+}
+
+/* 快捷入口（LeiBox soft-action-wheel）只在逛市场 / 看档案时出现。 */
+function syncDock(path) {
+  const dock = document.getElementById('quick-dock');
+  if (!dock) return;
+  dock.hidden = !(path === '/market' || path.startsWith('/account/'));
 }
 
 function renderShell() {
   const topbar = document.getElementById('topbar');
   const path = currentPath();
   const navParts = [
-    navItem('#/market', '市场', path),
-    navItem('#/publish', '挂牌账号', path),
-    navItem('#/me', '我的', path),
+    navItem('#/market', '市场', path, '01'),
+    navItem('#/publish', '挂牌账号', path, '02'),
+    navItem('#/me', '我的', path, '03'),
   ];
-  if (session.admin) navParts.push(navItem('#/admin', '管理台', path));
+  if (session.admin) navParts.push(navItem('#/admin', '管理台', path, '04'));
 
   const userArea = session.loggedIn
-    ? `<a class="who" href="#/me">${escapeHtml(session.user.nickname || session.user.username)}
+    ? `<a class="who" href="#/me" title="进入我的"><span class="who-name">${escapeHtml(session.user.nickname || session.user.username)}</span>
          <span class="role">${escapeHtml(roleText(session.user.role))}</span></a>
        <button type="button" class="btn btn-secondary btn-sm" data-logout>退出</button>`
     : '<a class="btn btn-secondary btn-sm" href="#/login">登录</a>';
@@ -67,12 +76,11 @@ function renderShell() {
   topbar.innerHTML = `<div class="topbar-inner">
     <a class="brand" href="#/market" aria-label="账号图录首页">
       <span class="brand-mark" aria-hidden="true">图</span>
-      <span class="brand-name">账号图录</span>
-      <span class="brand-sub">ZLF EXCHANGE</span>
+      <span class="brand-text"><span class="brand-name">账号图录</span><span class="brand-sub">ZLF EXCHANGE · MONO</span></span>
     </a>
-    <button type="button" class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="main-nav">${icon('chevronDown')}</button>
     <nav class="nav" id="main-nav" aria-label="主导航">${navParts.join('')}</nav>
     <div class="user-area">${userArea}</div>
+    <button type="button" class="nav-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="main-nav">${icon('chevronDown')}</button>
   </div>`;
 
   const toggle = topbar.querySelector('.nav-toggle');
@@ -95,14 +103,32 @@ function renderShell() {
       navigate('#/market');
     });
   }
+  syncDock(path);
 }
 
 function renderFooter() {
   const footer = document.getElementById('footer');
   footer.innerHTML = `<div class="foot-inner">
-    <span>账号图录 · 游戏账号交易平台（课程设计，全部交易为模拟）</span>
-    <span class="foot-meta">zlf / WEFW-XYES</span>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <span class="foot-mark" aria-hidden="true">图</span>
+        <div>
+          <div class="foot-name">账号图录</div>
+          <div class="foot-sub">GAME ACCOUNT EXCHANGE / MONO EDITION</div>
+        </div>
+      </div>
+      <div class="foot-cols">
+        <div><span class="foot-k">MARKET</span><a href="#/market">在售账号</a><a href="#/publish">挂牌账号</a></div>
+        <div><span class="foot-k">ACCOUNT</span><a href="#/me">我的</a><a href="#/me?tab=orders">我的订单</a></div>
+        <div><span class="foot-k">ABOUT</span><span>课程设计 · 全部交易为模拟</span><span>zlf / WEFW-XYES</span></div>
+      </div>
+    </div>
+    <div class="foot-bar"><span>© 2026 账号图录 ZLF</span><span>MONO EDITION / 黑白版</span><span>DESIGNED FOR THE RECORD</span></div>
   </div>`;
+}
+
+function routeLoaderHtml() {
+  return `<div class="wrap"><div class="route-loading"><div class="loader-panel" id="route-loader"></div><p class="route-loading-text">LOADING / 正在读取页面</p></div></div>`;
 }
 
 async function runRoute() {
@@ -110,10 +136,12 @@ async function runRoute() {
   const matched = matchRoute(path);
   const root = document.getElementById('view');
   document.getElementById('main-nav')?.classList.remove('open');
+  disposeTransient();
+  syncDock(path);
 
   if (!matched) {
     document.title = '页面不存在 · 账号图录';
-    root.innerHTML = `<div class="wrap"><div class="page-head"><h1>页面不存在</h1></div>
+    root.innerHTML = `<div class="wrap"><div class="page-head"><p class="eyebrow"><span>404</span> NOT FOUND</p><h1>页面不存在</h1></div>
       <p class="muted" style="margin-bottom:18px">地址 <span class="mono">${escapeHtml(path)}</span> 没有对应的页面。</p>
       <a class="btn" href="#/market">回到市场</a></div>`;
     return;
@@ -136,13 +164,20 @@ async function runRoute() {
 
   document.title = `${route.title} · 账号图录`;
   renderShell();
-  root.innerHTML = '<div class="wrap"><div class="loading-rows"><div class="loading-row"></div><div class="loading-row"></div><div class="loading-row"></div></div></div>';
+  root.innerHTML = routeLoaderHtml();
+  let loader = null;
   try {
+    loader = mountDotLoader(root.querySelector('#route-loader'), '正在读取页面');
     await route.view({ root, params, query: new URLSearchParams(queryString()) });
   } catch (err) {
-    root.innerHTML = `<div class="wrap"><div class="page-head"><h1>页面加载失败</h1></div>
+    root.innerHTML = `<div class="wrap"><div class="page-head"><p class="eyebrow"><span>ERROR</span> LOAD FAILED</p><h1>页面加载失败</h1></div>
       <div class="notice notice-accent">${escapeHtml(err && err.message ? err.message : '未知错误')}</div>
       <a class="btn btn-secondary" href="#/market">回到市场</a></div>`;
+  } finally {
+    if (loader) {
+      try { loader.destroy(); } catch (err) { /* ignore */ }
+      loader = null;
+    }
   }
   root.classList.remove('view-enter');
   void root.offsetWidth;
@@ -165,6 +200,8 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 renderFooter();
+const dockHost = document.getElementById('quick-dock');
+if (dockHost) mountQuickDock(dockHost);
 renderShell();
 if (!location.hash) {
   navigate('#/market');
